@@ -78,7 +78,7 @@ services:
       DB_URL: ${PRODUCT_DB_URL:?required}
       DB_USERNAME: ${PRODUCT_DB_USERNAME:?required}
       DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?required}
-      IMAGE_STORAGE_URL: http://image-storage-service:8087
+      IMAGE_STORAGE_URL: http://image-storage-service:8090
   order-service:
     <<: *backend
     image: ${IMAGE_PREFIX:?required}/order-service:${IMAGE_TAG:?required}
@@ -120,7 +120,7 @@ services:
     <<: *backend
     image: ${IMAGE_PREFIX:?required}/image-storage-service:${IMAGE_TAG:?required}
     healthcheck:
-      test: [CMD, bash, -c, 'echo > /dev/tcp/127.0.0.1/8087']
+      test: [CMD, bash, -c, 'echo > /dev/tcp/127.0.0.1/8090']
       interval: 10s
       timeout: 5s
       start_period: 60s

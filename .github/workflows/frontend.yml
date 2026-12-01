@@ -27,6 +27,7 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           node deploy/tests/config.test.cjs
+          node deploy/tests/service-ports.test.cjs
           bash -n deploy/transfer.sh
           bash -n deploy/deploy.sh
           bash deploy/tests/deploy.test.sh
