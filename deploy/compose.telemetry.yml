@@ -1,0 +1,40 @@
+# Start observability/compose.yml first using the same Compose project (plant).
+x-tracing: &tracing
+  OTEL_SDK_DISABLED: 'false'
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
+  OTEL_PROPAGATORS: tracecontext,baggage
+  OTEL_TRACES_SAMPLER: parentbased_traceidratio
+  OTEL_TRACES_SAMPLER_ARG: '0.1'
+services:
+  service-registry:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: service-registry
+  api-gateway:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: api-gateway
+  auth-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: auth-service
+  product-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: product-service
+  order-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: order-service
+  blog-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: blog-service
+  image-storage-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: image-storage-service
