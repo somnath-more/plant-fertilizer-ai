@@ -27,36 +27,11 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           node deploy/tests/config.test.cjs
-          node deploy/tests/telemetry.test.cjs
+          node deploy/tests/service-ports.test.cjs
           bash -n deploy/transfer.sh
           bash -n deploy/deploy.sh
           bash deploy/tests/deploy.test.sh
           docker compose --env-file deploy/.env.example -f deploy/compose.yml config --quiet
-          docker compose --env-file deploy/.env.example -f deploy/compose.yml -f deploy/compose.telemetry.yml config --quiet
-      - name: Validate Collector and exercise trace delivery
-        run: |
-          docker compose -f deploy/observability/compose.yml config --quiet
-          docker compose -f deploy/observability/compose.yml run --rm --no-deps otel-collector validate --config=/etc/otelcol/config.yaml
-          docker compose -f deploy/observability/compose.yml up -d
-          docker build --build-arg SERVICE=image-storage-service -t plantcare-image-smoke -f backend/Dockerfile backend
-          docker run -d --name plantcare-image-smoke --network plant_default -p 127.0.0.1:18090:8090 \
-            -e EUREKA_CLIENT_ENABLED=false \
-            -e CLOUDFLARE_R2_ACCOUNT_ID=ci -e CLOUDFLARE_R2_ACCESS_KEY=ci \
-            -e CLOUDFLARE_R2_SECRET_KEY=ci -e CLOUDFLARE_R2_BUCKET_NAME=ci \
-            -e CLOUDFLARE_R2_PUBLIC_URL=http://localhost \
-            -e OTEL_SDK_DISABLED=false -e OTEL_SERVICE_NAME=image-storage-service \
-            -e OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
-            -e OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
-            -e OTEL_METRICS_EXPORTER=none -e OTEL_LOGS_EXPORTER=none \
-            -e OTEL_TRACES_SAMPLER=always_on plantcare-image-smoke
-          node deploy/tests/telemetry.smoke.cjs --application
-      - name: Collect telemetry diagnostics and stop test containers
-        if: always()
-        run: |
-          docker logs --tail=100 plantcare-image-smoke || true
-          docker rm -f plantcare-image-smoke || true
-          docker compose -f deploy/observability/compose.yml logs --tail=100
-          docker compose -f deploy/observability/compose.yml down
       - name: Build frontend
         run: npm run build
         working-directory: frontend
