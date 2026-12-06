@@ -118,3 +118,21 @@ export const getProductById = async (productId) => {
     };
   }
 };
+
+/** Toggle and persist a product's liked state. */
+export const toggleProductLike = async (productId) => {
+  try {
+    const response = await apiClient.put(`/products/${productId}/like`);
+    return {
+      status: response.status,
+      message: response.message || 'Product like updated',
+      data: response.data,
+    };
+  } catch (error) {
+    return {
+      status: false,
+      message: error.message || 'Failed to update product like',
+      data: null,
+    };
+  }
+};

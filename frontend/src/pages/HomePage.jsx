@@ -11,11 +11,13 @@ import { fontFamily } from "../theme/customStyles";
 import { baseStyles, sizes, variants } from "../theme/themeStyles";
 import useFetch from "../hooks/useFetch";
 import { getAllProducts } from "../services/api/productService";
+import { useProductStore } from "../store/useProductStore";
 import CustomLoader from "../components/atoms/CustomLoader";
 import AddProduct from "../components/organisms/AddProduct";
 const HomePage = () => {
   const navigate = useNavigate();
   const addToCart = useCartStore((state) => state.addToCart);
+  const setProductLiked = useProductStore((state) => state.setProductLiked);
   const { data: products, loading, error, refetch } = useFetch(getAllProducts, []);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentVideoIndex, setCurrentVideoIndex] = useState(2);
@@ -36,6 +38,10 @@ const HomePage = () => {
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  useEffect(() => {
+    products?.forEach((product) => setProductLiked(product.id, Boolean(product.liked)));
+  }, [products, setProductLiked]);
   // const filteredProducts = PRODUCTDATA;
 
   if (error) return <p>Error: {error?.message}</p>;

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import ProductDetails from "../components/organisms/ProductDetails";
@@ -6,14 +6,21 @@ import CustomLoader from "../components/atoms/CustomLoader";
 import useFetch from "../hooks/useFetch";
 import { getProductById } from "../services/api/productService";
 import { useCartStore } from "../store/useCartStore";
+import { useProductStore } from "../store/useProductStore";
 
 const ProductDetailsPage = () => {
   const { productId } = useParams();
   const navigate = useNavigate();
   const addToCart = useCartStore((state) => state.addToCart);
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const isWishlisted = useProductStore((state) => state.likedProductIds.includes(String(productId)));
+  const toggleProductLike = useProductStore((state) => state.toggleProductLike);
+  const setProductLiked = useProductStore((state) => state.setProductLiked);
   const fetchProduct = useCallback(() => getProductById(productId), [productId]);
   const { data: product, loading, error, refetch } = useFetch(fetchProduct, [fetchProduct]);
+
+  useEffect(() => {
+    if (product) setProductLiked(product.id, Boolean(product.liked));
+  }, [product, setProductLiked]);
 
   const handleBuyNow = () => {
     addToCart(product);
@@ -41,7 +48,7 @@ const ProductDetailsPage = () => {
           <ProductDetails
             product={product}
             isWishlisted={isWishlisted}
-            onToggleWishlist={() => setIsWishlisted((current) => !current)}
+            onToggleWishlist={() => toggleProductLike(product.id)}
             onAddToCart={() => addToCart(product)}
             onBuyNow={handleBuyNow}
           />

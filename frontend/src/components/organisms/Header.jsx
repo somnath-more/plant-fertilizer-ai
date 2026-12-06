@@ -81,10 +81,12 @@ const handleSignOut = () => {
               >
                 {page === "home"
                   ? "Products"
-                  : page
-                      .split("-")
-                      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                      .join(" ")}
+                  : page === "ai-diagnosis"
+                    ? "AI Diagnosis"
+                    : page
+                        .split("-")
+                        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                        .join(" ")}
                 {currentPage === page && (
                   <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full"></span>
                 )}

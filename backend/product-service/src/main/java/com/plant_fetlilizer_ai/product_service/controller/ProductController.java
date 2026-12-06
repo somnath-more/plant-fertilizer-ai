@@ -82,4 +82,10 @@ public class ProductController {
         ProductResponseDto product = productService.decrementStock(id, quantity);
         return ResponseEntity.ok(ApiResponse.success("Stock reduced successfully", product, 200, id));
     }
+
+    @PutMapping("/{id}/like")
+    public ResponseEntity<ApiResponse<ProductResponseDto>> toggleLike(@PathVariable Long id) {
+        ProductResponseDto product = productService.toggleLike(id);
+        return ResponseEntity.ok(ApiResponse.success("Product like updated", product, 200, id));
+    }
 }

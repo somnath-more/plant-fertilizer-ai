@@ -32,7 +32,7 @@ const ProductDetails = ({ product, isWishlisted, onToggleWishlist, onBuyNow, onA
           onClick={onToggleWishlist}
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={isWishlisted}
-          className="absolute right-5 top-5 rounded-full bg-white p-3 text-red-500 shadow-lg transition hover:scale-105"
+          className={`absolute right-5 top-5 rounded-full bg-white p-3 shadow-lg transition hover:scale-105 ${isWishlisted ? "text-red-600" : "text-gray-500 hover:text-red-500"}`}
         >
           <Heart size={24} fill={isWishlisted ? "currentColor" : "none"} />
         </button>

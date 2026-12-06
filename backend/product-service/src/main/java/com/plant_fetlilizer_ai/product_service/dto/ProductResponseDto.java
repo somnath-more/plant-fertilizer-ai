@@ -21,6 +21,7 @@ public class ProductResponseDto {
     private Boolean featured;
     private Integer rating;
     private Integer reviewCount;
+    private Boolean liked;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

@@ -47,6 +47,9 @@ public class Product {
 
     private Integer reviewCount = 0;
 
+    @Column(nullable = false)
+    private Boolean liked = false;
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     private LocalDateTime updatedAt = LocalDateTime.now();

@@ -15,4 +15,5 @@ public interface ProductService {
     ProductResponseDto addProduct(ProductRequest requestDto, MultipartFile[] files);
     ProductResponseDto updateStock(Long id, Integer stock);
     ProductResponseDto decrementStock(Long id, Integer quantity);
+    ProductResponseDto toggleLike(Long id);
 }

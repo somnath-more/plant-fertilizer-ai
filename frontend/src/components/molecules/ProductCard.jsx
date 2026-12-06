@@ -22,13 +22,19 @@ import {
   Award,
   Shield,
   Zap,
+  Heart,
 } from "lucide-react";
 import { Badge } from "../atoms/Badge";
 import { Button } from "../atoms/Button";
 import { fontFamily } from "../../theme/customStyles";
 import { baseStyles, sizes, variants } from "../../theme/themeStyles";
+import { useProductStore } from "../../store/useProductStore";
 
-export const ProductCard = ({ product, onAddToCart, onViewDetails }) => (
+export const ProductCard = ({ product, onAddToCart, onViewDetails }) => {
+  const isLiked = useProductStore((state) => state.likedProductIds.includes(String(product.id)));
+  const toggleProductLike = useProductStore((state) => state.toggleProductLike);
+
+  return (
   <div className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-500 border border-gray-100 transform hover:-translate-y-2">
     <div className="relative h-52 bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-green-400/10 to-emerald-400/10 group-hover:scale-110 transition-transform duration-700"></div>
@@ -39,6 +45,15 @@ export const ProductCard = ({ product, onAddToCart, onViewDetails }) => (
         alt={product.name}
         className="w-full h-full object-cover"
       />
+      <button
+        type="button"
+        onClick={() => toggleProductLike(product.id)}
+        aria-label={isLiked ? `Unlike ${product.name}` : `Like ${product.name}`}
+        aria-pressed={isLiked}
+        className={`absolute left-4 top-4 rounded-full bg-white/95 p-2.5 shadow-md transition hover:scale-110 ${isLiked ? "text-red-600" : "text-gray-500 hover:text-red-500"}`}
+      >
+        <Heart size={21} fill={isLiked ? "currentColor" : "none"} />
+      </button>
       {product.stock > 0 && product.stock < 10 && (
         <div className="absolute top-4 right-4">
           <Badge variant="warning">Only {product.stock} left</Badge>
@@ -87,4 +102,5 @@ export const ProductCard = ({ product, onAddToCart, onViewDetails }) => (
       </div>
     </div>
   </div>
-);
+  );
+};

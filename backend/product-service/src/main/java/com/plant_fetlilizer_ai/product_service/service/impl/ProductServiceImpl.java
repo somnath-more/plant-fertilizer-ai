@@ -171,4 +171,13 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.toDto(productRepository.findById(id).orElseThrow());
     }
 
-                                                                                                                          }
+    @Override
+    @Transactional
+    public ProductResponseDto toggleLike(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new CustomException(Messages.PRODUCT_NOT_FOUND + " with id: " + id, HttpStatus.NOT_FOUND));
+        product.setLiked(!Boolean.TRUE.equals(product.getLiked()));
+        return productMapper.toDto(productRepository.save(product));
+    }
+
+}
