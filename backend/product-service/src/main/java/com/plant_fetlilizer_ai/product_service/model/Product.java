@@ -32,6 +32,12 @@ public class Product {
 
     private String category;
 
+    @Column(name = "created_by_user_id")
+    private Long createdBy;
+
+    @Transient
+    private String createdByName;
+
     private String imageUrl;
 
     @Column(name = "npk_ratio")

@@ -1,6 +1,7 @@
 package com.plant_fertilizer_ai.blog_service.service.Impl;
 
 import com.plant_fertilizer_ai.blog_service.constants.Messages;
+import com.plant_fertilizer_ai.blog_service.client.AuthClient;
 import com.plant_fertilizer_ai.blog_service.dto.BlogDto;
 import com.plant_fertilizer_ai.blog_service.exception.CustomException;
 import com.plant_fertilizer_ai.blog_service.model.Blog;
@@ -13,29 +14,37 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class BlogServiceImpl implements BlogService {
 
     private final BlogRepository blogRepository;
+    private final AuthClient authClient;
 
     @Override
     public List<Blog> getAllPublishedBlogs(String category) {
         if (category == null || category.isBlank()) {
-            return blogRepository.findByPublishedTrueOrderByPublishedAtDesc();
+            return includePublisherNames(blogRepository.findByPublishedTrueOrderByPublishedAtDesc());
         }
-        return blogRepository.findByCategoryIgnoreCaseAndPublishedTrueOrderByPublishedAtDesc(category.trim());
+        return includePublisherNames(
+                blogRepository.findByCategoryIgnoreCaseAndPublishedTrueOrderByPublishedAtDesc(category.trim()));
     }
 
     @Override
     public List<Blog> getStaffPicks(String sort, int limit) {
         PageRequest pageRequest = PageRequest.of(0, limit);
         if ("likes".equalsIgnoreCase(sort)) {
-            return blogRepository.findByPublishedTrueOrderByLikesDescPublishedAtDesc(pageRequest);
+            return includePublisherNames(
+                    blogRepository.findByPublishedTrueOrderByLikesDescPublishedAtDesc(pageRequest));
         }
-        return blogRepository.findByPublishedTrueOrderByViewsDescPublishedAtDesc(pageRequest);
+        return includePublisherNames(
+                blogRepository.findByPublishedTrueOrderByViewsDescPublishedAtDesc(pageRequest));
     }
     public Blog getBlogById(Long id) {
         return blogRepository.findById(id)
@@ -47,15 +56,23 @@ public class BlogServiceImpl implements BlogService {
     public Blog incrementViews(Long id) {
         Blog blog = getBlogById(id);
         blog.setViews((blog.getViews() == null ? 0 : blog.getViews()) + 1);
-        return blogRepository.save(blog);
+        return includePublisherName(blogRepository.save(blog));
     }
 
     @Override
     @Transactional
-    public Blog incrementLikes(Long id) {
+    public Blog incrementLikes(Long id, Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new CustomException("A valid user ID is required to like a blog", HttpStatus.BAD_REQUEST);
+        }
         Blog blog = getBlogById(id);
-        blog.setLikes((blog.getLikes() == null ? 0 : blog.getLikes()) + 1);
-        return blogRepository.save(blog);
+        if (blog.getLikedBy() == null) {
+            blog.setLikedBy(new HashSet<>());
+        }
+        if (blog.getLikedBy().add(userId)) {
+            blog.setLikes((blog.getLikes() == null ? 0 : blog.getLikes()) + 1);
+        }
+        return includePublisherName(blogRepository.save(blog));
     }
 
     @Override
@@ -66,7 +83,7 @@ public class BlogServiceImpl implements BlogService {
         blog.setExcerpt(blogRequest.getExcerpt());
         blog.setContent(blogRequest.getContent());
         blog.setCategory(blogRequest.getCategory().trim());
-        blog.setAuthor(blogRequest.getAuthor().trim());
+        blog.setPublishedBy(blogRequest.getPublishedBy());
         blog.setImageUrl(blogRequest.getImageUrl());
         blog.setReadTime(blogRequest.getReadTime());
         blog.setPublished(Boolean.TRUE.equals(blogRequest.getPublished()));
@@ -76,7 +93,7 @@ public class BlogServiceImpl implements BlogService {
         if (blog.getPublished()) {
             blog.setPublishedAt(LocalDateTime.now());
         }
-        return blogRepository.save(blog);
+        return includePublisherName(blogRepository.save(blog));
     }
 
     @Override
@@ -87,7 +104,6 @@ public class BlogServiceImpl implements BlogService {
         blog.setExcerpt(blogDetails.getExcerpt());
         blog.setContent(blogDetails.getContent());
         blog.setCategory(blogDetails.getCategory());
-        blog.setAuthor(blogDetails.getAuthor());
         blog.setImageUrl(blogDetails.getImageUrl());
         blog.setReadTime(blogDetails.getReadTime());
         blog.setPublished(blogDetails.getPublished());
@@ -96,12 +112,36 @@ public class BlogServiceImpl implements BlogService {
             blog.setPublishedAt(LocalDateTime.now());
         }
 
-        return blogRepository.save(blog);
+        return includePublisherName(blogRepository.save(blog));
     }
 
     @Override
     @Transactional
-    public void deleteBlog(Long id) {
-        blogRepository.deleteById(id);
+    public void deleteBlog(Long id, Long requesterId, boolean admin) {
+        Blog blog = blogRepository.findById(id)
+                .orElseThrow(() -> new CustomException(Messages.BLOG_NOT_FOUND, HttpStatus.NOT_FOUND));
+        if (!admin && !Objects.equals(requesterId, blog.getPublishedBy())) {
+            throw new CustomException("You can only delete blogs you published", HttpStatus.FORBIDDEN);
+        }
+        blogRepository.delete(blog);
+    }
+
+    private List<Blog> includePublisherNames(List<Blog> blogs) {
+        List<Long> publisherIds = blogs.stream()
+                .map(Blog::getPublishedBy)
+                .filter(id -> id != null)
+                .distinct()
+                .toList();
+        Map<Long, String> publisherNames = authClient.getUserNames(publisherIds).stream()
+                .collect(Collectors.toMap(
+                        AuthClient.UserName::userId,
+                        AuthClient.UserName::name,
+                        (first, ignored) -> first));
+        blogs.forEach(blog -> blog.setPublishedByName(publisherNames.get(blog.getPublishedBy())));
+        return blogs;
+    }
+
+    private Blog includePublisherName(Blog blog) {
+        return includePublisherNames(List.of(blog)).get(0);
     }
 }

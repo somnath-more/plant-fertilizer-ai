@@ -13,6 +13,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "articles")
@@ -35,8 +37,11 @@ public class Blog {
     private String content;
 
     private String category;
+    @Column(name = "published_by_user_id")
+    private Long publishedBy;
 
-    private String author;
+    @Transient
+    private String publishedByName;
 
     private String imageUrl;
 
@@ -47,6 +52,14 @@ public class Blog {
     private Integer views = 0;
 
     private Integer likes = 0;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "blog_likes",
+            joinColumns = @JoinColumn(name = "blog_id"),
+            uniqueConstraints = @UniqueConstraint(columnNames = {"blog_id", "user_id"}))
+    @Column(name = "user_id", nullable = false)
+    private Set<Long> likedBy = new HashSet<>();
 
     private LocalDateTime publishedAt;
 

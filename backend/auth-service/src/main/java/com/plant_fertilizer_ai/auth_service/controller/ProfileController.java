@@ -8,6 +8,7 @@ import com.plant_fertilizer_ai.auth_service.security.JwtUtil;
 import com.plant_fertilizer_ai.auth_service.service.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/auth/profile")
 @RequiredArgsConstructor
@@ -28,6 +30,8 @@ public class ProfileController {
     @GetMapping
     public ResponseEntity<ApiResponse<ProfileResponse>> getProfile(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+
+        log.info("Fetching user profile with authorization header: {}", authorization);
         return ResponseEntity.ok(ApiResponse.success("Profile loaded", profileService.getProfile(userId(authorization))));
     }
 
@@ -39,6 +43,8 @@ public class ProfileController {
     }
 
     private Long userId(String authorization) {
+//        debugger
+        System.out.println("Authorization: " + authorization);
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             throw new CustomException("Sign in to manage your profile", HttpStatus.UNAUTHORIZED);
         }

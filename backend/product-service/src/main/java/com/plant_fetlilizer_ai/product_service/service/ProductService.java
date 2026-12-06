@@ -16,4 +16,5 @@ public interface ProductService {
     ProductResponseDto updateStock(Long id, Integer stock);
     ProductResponseDto decrementStock(Long id, Integer quantity);
     ProductResponseDto toggleLike(Long id);
+    void deleteProduct(Long id, Long requesterId, boolean admin);
 }

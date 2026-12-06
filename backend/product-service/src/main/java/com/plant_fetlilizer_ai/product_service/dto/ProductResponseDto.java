@@ -14,6 +14,8 @@ public class ProductResponseDto {
     private BigDecimal price;
     private Integer stock;
     private String category;
+    private Long createdBy;
+    private String createdByName;
     private String imageUrl;
     private String npkRatio;
     private String weight;

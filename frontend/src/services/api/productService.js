@@ -29,13 +29,14 @@ export const getAllProducts = async () => {
 export const ADD_PRODUCT = async (productData) => {
   try {
     const isFormData = typeof FormData !== 'undefined' && productData instanceof FormData;
+    const token = localStorage.getItem('token');
 
     // apiClient has application/json as its default Content-Type. Explicitly
     // unset it for FormData so Axios/the browser can add multipart/form-data
     // together with the required boundary.
     const config = isFormData
-      ? { headers: { 'Content-Type': undefined } }
-      : {};
+      ? { headers: { 'Content-Type': undefined, Authorization: `Bearer ${token}` } }
+      : { headers: { Authorization: `Bearer ${token}` } };
 
     const response = await apiClient.post('/products', productData, config);
     return {
@@ -82,7 +83,17 @@ export const updateProductStock = async (productId, stock) => {
  */
 export const deleteProduct = async (productId) => {
   try {
-    const response = await apiClient.delete(`/products/${productId}`);
+    const token = localStorage.getItem('token');
+    if (!token) {
+      return {
+        status: false,
+        message: 'Please sign in before deleting a product.',
+        data: null,
+      };
+    }
+    const response = await apiClient.delete(`/products/${productId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     return {
       status: response.status,
       message: response.message || 'Product deleted successfully',

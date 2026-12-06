@@ -73,12 +73,15 @@ services:
     depends_on:
       service-registry:
         condition: service_healthy
+      auth-service:
+        condition: service_healthy
     environment:
       <<: *common
       DB_URL: ${PRODUCT_DB_URL:?required}
       DB_USERNAME: ${PRODUCT_DB_USERNAME:?required}
       DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?required}
       IMAGE_STORAGE_URL: http://image-storage-service:8090
+      AUTH_SERVICE_BASE_URL: http://auth-service:8081
   order-service:
     <<: *backend
     image: ${IMAGE_PREFIX:?required}/order-service:${IMAGE_TAG:?required}
@@ -111,11 +114,14 @@ services:
     depends_on:
       service-registry:
         condition: service_healthy
+      auth-service:
+        condition: service_healthy
     environment:
       <<: *common
       DB_URL: ${BLOG_DB_URL:?required}
       DB_USERNAME: ${BLOG_DB_USERNAME:?required}
       DB_PASSWORD: ${BLOG_DB_PASSWORD:?required}
+      AUTH_SERVICE_BASE_URL: http://auth-service:8081
   image-storage-service:
     <<: *backend
     image: ${IMAGE_PREFIX:?required}/image-storage-service:${IMAGE_TAG:?required}
