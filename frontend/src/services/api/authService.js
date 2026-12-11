@@ -57,6 +57,23 @@ export const exchangeOAuthToken = async (idToken) => {
   }
 };
 
+export const getAllUsers = async () => {
+  try {
+    const response = await apiClient.get('/auth/users');
+    return {
+      status: response.status,
+      message: response.message || 'Users fetched successfully',
+      data: response.data,
+    };
+  } catch (error) {
+    return {
+      status: false,
+      message: error.message || 'Failed to fetch users',
+      data: null,
+    };
+  }
+};
+
 const profileHeaders = () => ({
   Authorization: `Bearer ${localStorage.getItem('token')}`,
 });

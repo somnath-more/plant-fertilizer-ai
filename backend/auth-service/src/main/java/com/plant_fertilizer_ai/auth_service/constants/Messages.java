@@ -13,4 +13,5 @@ public class Messages {
     public static final String INVALID_REQUEST = "Invalid request data";
     public static final String INTERNAL_SERVER_ERROR = "An internal server error occurred";
     public static final String UNAUTHORIZED = "User is not authorized";
+    public static final String PROFILE_SUCCESS = "Profile endpoint is working";
 }

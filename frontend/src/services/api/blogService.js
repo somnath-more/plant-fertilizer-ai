@@ -13,6 +13,7 @@ export const ADD_BLOG = async (blog) => {
       content: blog.content,
       category: blog.category?.trim() || 'General',
       author: blog.author?.trim() || 'Garden Team',
+      publishedBy: blog.publishedBy,
       imageUrl: blog.imageUrl?.trim() || null,
       readTime: blog.readTime || '1 min read',
       published: blog.published ?? true,
@@ -57,6 +58,23 @@ export const getAllBlogs = async (category) => {
   }
 };
 
+export const getBlogById = async (blogId) => {
+  try {
+    const response = await apiClient.get(`/blogs/${blogId}`);
+    return {
+      status: response.status,
+      message: response.message || 'Blog fetched successfully',
+      data: response.data,
+    };
+  } catch (error) {
+    return {
+      status: false,
+      message: error.message || 'Failed to fetch blog',
+      data: null,
+    };
+  }
+};
+
 export const getStaffPicks = async (sort = 'views', limit = 3) => {
   try {
     const response = await apiClient.get('/blogs/staff-picks', {
@@ -76,9 +94,11 @@ export const getStaffPicks = async (sort = 'views', limit = 3) => {
   }
 };
 
-export const likeBlog = async (blogId) => {
+export const likeBlog = async (blogId, userId) => {
   try {
-    const response = await apiClient.post(`/blogs/${blogId}/like`);
+    const response = await apiClient.post(`/blogs/${blogId}/like`, null, {
+      params: { userId },
+    });
     return {
       status: response.status,
       message: response.message || 'Blog liked successfully',
@@ -100,7 +120,17 @@ export const likeBlog = async (blogId) => {
  */
 export const deleteBlog = async (blogId) => {
   try {
-    const response = await apiClient.delete(`/blogs/${blogId}`);
+    const token = localStorage.getItem('token');
+    if (!token) {
+      return {
+        status: false,
+        message: 'Please sign in before deleting a blog.',
+        data: null,
+      };
+    }
+    const response = await apiClient.delete(`/blogs/${blogId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     return {
       status: response.status,
       message: response.message || 'Blog deleted successfully',

@@ -12,6 +12,7 @@ type Product {
     featured: Boolean
     rating: Int
     reviewCount: Int
+    liked: Boolean
     createdAt: String
     updatedAt: String
 }

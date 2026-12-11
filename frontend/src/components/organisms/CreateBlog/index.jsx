@@ -8,11 +8,13 @@ import { ArrowLeft, Globe2, Send } from "lucide-react";
 import { Button } from "../../atoms/Button";
 import useAlert from "../../../hooks/useAlert";
 import { ADD_BLOG } from "../../../services/api/blogService";
+import { useUserStore } from "../../../store/useUserStore";
 import { baseStyles, sizes, variants } from "../../../theme/themeStyles";
 import "./index.css";
 
 export default function CreateBlog({ onCancel, onPublished }) {
   const notify = useAlert();
+  const user = useUserStore((state) => state.user);
   const ejInstance = useRef(null);
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -88,6 +90,19 @@ export default function CreateBlog({ onCancel, onPublished }) {
         setFormError("Blog content must contain at least 100 characters.");
         return;
       }
+      let publisher = user;
+      if (!publisher?.userId) {
+        try {
+          publisher = JSON.parse(localStorage.getItem("user") || "null");
+        } catch {
+          publisher = null;
+        }
+      }
+      const publisherId = Number(publisher?.userId);
+      if (!Number.isSafeInteger(publisherId) || publisherId <= 0) {
+        setFormError("Please sign in before publishing a blog.");
+        return;
+      }
       const wordCount = savedBlocksData.blocks.reduce((total, block) => {
         const text = block?.data?.text || block?.data?.caption || "";
         return total + text.replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length;
@@ -103,6 +118,7 @@ export default function CreateBlog({ onCancel, onPublished }) {
         content,
         category: blogTags[0] || "General",
         author: "Garden Team",
+        publishedBy: publisherId,
         imageUrl: coverImage.trim() || null,
         readTime: `${Math.max(1, Math.ceil(wordCount / 200))} min read`,
         published: true,

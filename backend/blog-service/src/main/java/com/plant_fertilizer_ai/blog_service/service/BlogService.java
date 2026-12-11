@@ -14,7 +14,7 @@ public interface BlogService {
     // Fetch a single blog and increment views
     Blog incrementViews(Long id);
 
-    Blog incrementLikes(Long id);
+    Blog incrementLikes(Long id, Long userId);
 
     // Create a new blog
     Blog createBlog(BlogDto blogRequest);
@@ -22,6 +22,5 @@ public interface BlogService {
     // Update an existing blog
     Blog updateBlog(Long id, Blog blog);
 
-    // Delete blog by ID
-    void deleteBlog(Long id);
+    void deleteBlog(Long id, Long requesterId, boolean admin);
 }

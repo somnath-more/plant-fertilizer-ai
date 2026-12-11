@@ -48,7 +48,8 @@ public class ProductGraphQLController {
         @Argument String description,
         @Argument BigDecimal price,
         @Argument Integer stock,
-        @Argument String category
+        @Argument String category,
+        @Argument Long createdBy
     ) {
         ProductRequest productRequestDto = new ProductRequest();
         productRequestDto.setName(name);
@@ -56,6 +57,7 @@ public class ProductGraphQLController {
         productRequestDto.setPrice(price);
         productRequestDto.setStock(stock);
         productRequestDto.setCategory(category);
+        productRequestDto.setCreatedBy(createdBy);
 
         return productService.addProduct(productRequestDto,null);
     }

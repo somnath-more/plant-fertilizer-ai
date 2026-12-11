@@ -2,6 +2,7 @@ package com.plant_fetlilizer_ai.product_service.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.plant_fetlilizer_ai.product_service.client.AuthClient;
 import com.plant_fetlilizer_ai.product_service.constants.Messages;
 import com.plant_fetlilizer_ai.product_service.dto.ProductRequest;
 import com.plant_fetlilizer_ai.product_service.dto.ProductResponseDto;
@@ -11,6 +12,7 @@ import com.plant_fetlilizer_ai.product_service.service.ProductService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +26,7 @@ import java.util.List;
 public class ProductController {
     private final ProductService productService;
     private final ObjectMapper objectMapper;
+    private final AuthClient authClient;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<ProductResponseDto>>> getAllProducts() {
@@ -52,6 +55,7 @@ public class ProductController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ProductResponseDto>> addProduct(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @RequestParam("productRequest") String productRequestJson,
             @RequestParam(value = "files", required = false) MultipartFile[] files
     ) {
@@ -63,6 +67,8 @@ public class ProductController {
                     HttpStatus.BAD_REQUEST);
         }
 
+        AuthClient.AuthenticatedUser currentUser = authClient.getAuthenticatedUser(authorization);
+        productRequest.setCreatedBy(currentUser.userId());
         ProductResponseDto saved = productService.addProduct(productRequest, files);
         log.info("Product request: {}", productRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(
@@ -81,5 +87,22 @@ public class ProductController {
                                                                           @RequestParam Integer quantity) {
         ProductResponseDto product = productService.decrementStock(id, quantity);
         return ResponseEntity.ok(ApiResponse.success("Stock reduced successfully", product, 200, id));
+    }
+
+    @PutMapping("/{id}/like")
+    public ResponseEntity<ApiResponse<ProductResponseDto>> toggleLike(@PathVariable Long id) {
+        ProductResponseDto product = productService.toggleLike(id);
+        return ResponseEntity.ok(ApiResponse.success("Product like updated", product, 200, id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteProduct(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        AuthClient.AuthenticatedUser currentUser = authClient.getAuthenticatedUser(authorization);
+        boolean admin = currentUser.roles().stream()
+                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role) || "ROLE_ADMIN".equalsIgnoreCase(role));
+        productService.deleteProduct(id, currentUser.userId(), admin);
+        return ResponseEntity.ok(ApiResponse.success("Product deleted successfully", null, 200, id));
     }
 }

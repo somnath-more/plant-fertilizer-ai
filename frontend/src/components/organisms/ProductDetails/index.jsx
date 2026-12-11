@@ -32,7 +32,7 @@ const ProductDetails = ({ product, isWishlisted, onToggleWishlist, onBuyNow, onA
           onClick={onToggleWishlist}
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={isWishlisted}
-          className="absolute right-5 top-5 rounded-full bg-white p-3 text-red-500 shadow-lg transition hover:scale-105"
+          className={`absolute right-5 top-5 rounded-full bg-white p-3 shadow-lg transition hover:scale-105 ${isWishlisted ? "text-red-600" : "text-gray-500 hover:text-red-500"}`}
         >
           <Heart size={24} fill={isWishlisted ? "currentColor" : "none"} />
         </button>
@@ -44,7 +44,7 @@ const ProductDetails = ({ product, isWishlisted, onToggleWishlist, onBuyNow, onA
           {product.organic && (
             <span className="flex items-center gap-1 text-sm font-semibold text-green-700"><Leaf size={16} /> Organic</span>
           )}
-          <span className="text-sm text-gray-500">Product ID: {product.id}</span>
+          {/* <span className="text-sm text-gray-500">Product ID: {product.id}</span> */}
         </div>
 
         <h1 className="font-poppins text-3xl font-bold text-gray-900 md:text-4xl">{product.name}</h1>
@@ -64,6 +64,10 @@ const ProductDetails = ({ product, isWishlisted, onToggleWishlist, onBuyNow, onA
           <DetailItem label="Weight" value={product.weight} />
           <DetailItem label="NPK ratio" value={product.npkRatio} />
           <DetailItem label="Available stock" value={`${product.stock || 0} units`} />
+          <DetailItem
+            label="Posted by"
+            value={product.createdByName || (product.createdBy ? `User #${product.createdBy}` : null)}
+          />
         </dl>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
