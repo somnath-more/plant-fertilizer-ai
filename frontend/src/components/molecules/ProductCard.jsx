@@ -33,9 +33,28 @@ import { useProductStore } from "../../store/useProductStore";
 export const ProductCard = ({ product, onAddToCart, onViewDetails }) => {
   const isLiked = useProductStore((state) => state.likedProductIds.includes(String(product.id)));
   const toggleProductLike = useProductStore((state) => state.toggleProductLike);
+  const viewDetails = () => onViewDetails?.(product.id);
+
+  const handleCardKeyDown = (event) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      viewDetails();
+    }
+  };
 
   return (
-  <div className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-500 border border-gray-100 transform hover:-translate-y-2">
+  <article
+    role="link"
+    tabIndex={0}
+    aria-label={`View details for ${product.name}`}
+    onClick={(event) => {
+      if (event.target.closest("button")) return;
+      viewDetails();
+    }}
+    onKeyDown={handleCardKeyDown}
+    className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-500 border border-gray-100 transform hover:-translate-y-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+  >
     <div className="relative h-52 bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-green-400/10 to-emerald-400/10 group-hover:scale-110 transition-transform duration-700"></div>
       {/* <Package size={72} className="text-green-500 relative z-10 group-hover:scale-110 group-hover:rotate-12 transition-all duration-500" />*/}
@@ -65,7 +84,7 @@ export const ProductCard = ({ product, onAddToCart, onViewDetails }) => {
         <div>
           <button
             type="button"
-            onClick={() => onViewDetails?.(product.id)}
+            onClick={viewDetails}
             className="text-left font-poppins font-bold text-xl text-gray-900 group-hover:text-green-600 transition-colors"
           >
             {product.name}
@@ -101,6 +120,6 @@ export const ProductCard = ({ product, onAddToCart, onViewDetails }) => {
         </Button>
       </div>
     </div>
-  </div>
+  </article>
   );
 };
