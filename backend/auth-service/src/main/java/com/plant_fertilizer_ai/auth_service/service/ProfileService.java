@@ -26,6 +26,9 @@ public class ProfileService {
         user.setName(request.name().trim());
         user.setAddress(trimToEmpty(request.address()));
         user.setPhone(trimToEmpty(request.phone()));
+        if (request.photoUrl() != null) {
+            user.setPhotoUrl(trimToEmpty(request.photoUrl()));
+        }
         return toResponse(userRepository.save(user));
     }
 
@@ -35,7 +38,7 @@ public class ProfileService {
     }
 
     private ProfileResponse toResponse(User user) {
-        return new ProfileResponse(user.getName(), user.getAddress(), user.getPhone());
+        return new ProfileResponse(user.getName(), user.getAddress(), user.getPhone(), user.getPhotoUrl());
     }
 
     private String trimToEmpty(String value) {

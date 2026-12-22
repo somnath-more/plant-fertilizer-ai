@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import axios from 'axios';
 
 /**
  * Register a new user
@@ -83,3 +84,14 @@ export const getProfile = () =>
 
 export const updateProfile = (profile) =>
   apiClient.put('/auth/profile', profile, { headers: profileHeaders() });
+
+export const uploadProfilePhoto = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await axios.post('/api/v1/images/upload', formData, {
+    headers: {
+      ...profileHeaders(),
+    },
+  });
+  return response.data;
+};

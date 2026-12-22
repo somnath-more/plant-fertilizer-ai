@@ -11,5 +11,11 @@ public record ProfileRequest(
         @Size(max = 255, message = "Address must be 255 characters or fewer")
         String address,
         @Pattern(regexp = "^(?:$|(?=(?:[^0-9]*[0-9]){7,15}[^0-9]*$)\\+?[0-9][0-9 ()-]{6,29})$", message = "Enter a valid phone number")
-        String phone
-) {}
+        String phone,
+        @jakarta.validation.constraints.Size(max = 2048, message = "Photo URL is too long")
+        String photoUrl
+) {
+    public ProfileRequest(String name, String address, String phone) {
+        this(name, address, phone, null);
+    }
+}
