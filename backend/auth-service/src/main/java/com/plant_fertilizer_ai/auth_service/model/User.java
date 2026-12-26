@@ -34,6 +34,9 @@ public class User {
 
     private String address;
 
+    @Column(length = 2048)
+    private String photoUrl;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role")

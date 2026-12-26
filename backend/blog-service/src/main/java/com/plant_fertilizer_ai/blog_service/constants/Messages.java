@@ -19,5 +19,6 @@ public class Messages {
         public static final String INTERNAL_SERVER_ERROR = "An internal server error occurred";
         public static final String UNAUTHORIZED = "User is not authorized to perform this action";
         public static final String BAD_REQUEST = "Bad request: Invalid parameters";
+        public static final String BLOGS_BY_USER_RETRIEVED_SUCCESSFULLY = "Blogs by user retrieved successfully";
 
 }

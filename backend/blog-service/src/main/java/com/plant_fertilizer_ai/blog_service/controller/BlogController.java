@@ -96,4 +96,17 @@ public class BlogController {
         blogService.deleteBlog(id, currentUser.userId(), admin);
         return ResponseEntity.ok(ApiResponse.success(Messages.BLOG_DELETED_SUCCESSFULLY, null, 200, id));
     }
+
+    // Fetch blogs by user
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<ApiResponse<List<Blog>>> getBlogsByUser(@PathVariable Long userId) {
+        List<Blog> blogs = blogService.getBlogsByUser(userId);
+        return ResponseEntity.ok(ApiResponse.success(Messages.BLOGS_BY_USER_RETRIEVED_SUCCESSFULLY, blogs, 200, userId));
+    }
+    // Fetch blog by id
+    @GetMapping("/id/{id}")
+    public ResponseEntity<ApiResponse<Blog>> getBlogById(@PathVariable Long id) {
+        Blog blog = blogService.getBlogById(id);
+        return ResponseEntity.ok(ApiResponse.success(Messages.BLOG_RETRIEVED_SUCCESSFULLY, blog, 200, id));
+    }
 }

@@ -47,8 +47,20 @@ public class BlogServiceImpl implements BlogService {
                 blogRepository.findByPublishedTrueOrderByViewsDescPublishedAtDesc(pageRequest));
     }
     public Blog getBlogById(Long id) {
-        return blogRepository.findById(id)
-                .orElseThrow(() -> new CustomException(Messages.BLOG_NOT_FOUND, HttpStatus.NOT_FOUND));
+        Blog blog= blogRepository.findById(id).orElseThrow(() -> new CustomException(Messages.BLOG_NOT_FOUND, HttpStatus.NOT_FOUND));
+
+
+        // utc time zone logging
+        System.out.println("Blog retrieved at UTC time: " + LocalDateTime.now() + " and blog published at UTC time: " + blog.getPublishedAt());
+        System.out.println("Blog retrieved at UTC time: " + LocalDateTime.now() + " and blog published at UTC time: " + blog.getPublishedAt());
+//        // using withNanoOfSecond to remove milliseconds for comparison
+        System.out.println("Blog retrieved at UTC time: " + LocalDateTime.now().withNano(0) + " and blog published at UTC time: " + blog.getPublishedAt().withNano(0));
+        // crated at local date time ,
+        blog.setCreatedAt(blog.getCreatedAt().withNano(0));
+        blog.setUpdatedAt(blog.getUpdatedAt().withNano(0));
+        return blog;
+
+
     }
 
     @Override
@@ -125,6 +137,16 @@ public class BlogServiceImpl implements BlogService {
         }
         blogRepository.delete(blog);
     }
+
+    // Fetch Blog By User
+    @Override
+    public List<Blog> getBlogsByUser(Long userId) {
+        return List.of();
+    }
+
+
+
+
 
     private List<Blog> includePublisherNames(List<Blog> blogs) {
         List<Long> publisherIds = blogs.stream()

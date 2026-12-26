@@ -35,7 +35,9 @@ spring:
         - id: image-storage-service
           uri: lb://image-storage-service
           predicates:
-            - Path=/api/images/**
+            - Path=/api/images/**, /api/v1/images/**
+          filters:
+            - RewritePath=/api/v1/images/(?<segment>.*), /api/images/${segment}
         # ============================
         # ORDER SERVICE
         # ============================

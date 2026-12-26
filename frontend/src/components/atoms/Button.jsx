@@ -13,6 +13,7 @@ export const Button = ({
   startIcon,
   style,
   sx,
+  component,
 }) => {
 
   return (
@@ -30,6 +31,7 @@ export const Button = ({
       className={`${className} normal-case`}
       style={style}
       sx={sx}
+      component={component}
     >
       {children}
     </MuiButton>
