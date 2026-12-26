@@ -26,6 +26,8 @@ public class ImageStorageClient {
     }
 
     public Map<String, String> uploadImage(MultipartFile file) throws IOException {
+        // debug("Uploading image: {}", file.getOriginalFilename());
+        
         ByteArrayResource resource = new ByteArrayResource(file.getBytes()) {
             @Override
             public String getFilename() {

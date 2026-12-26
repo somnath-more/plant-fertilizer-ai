@@ -26,13 +26,16 @@ class ProfileServiceTest {
         when(repository.findById(7L)).thenReturn(Optional.of(user));
         when(repository.save(user)).thenReturn(user);
 
+        String photoUrl = "https://images.example.com/users/7.png";
         ProfileService service = new ProfileService(repository);
         var response = service.updateProfile(7L,
-                new ProfileRequest("  Ada Lovelace  ", "  12 Garden Road  ", "  +91 9876543210  "));
+                new ProfileRequest("  Ada Lovelace  ", "  12 Garden Road  ", "  +91 9876543210  ", photoUrl));
 
         assertEquals("Ada Lovelace", response.name());
         assertEquals("12 Garden Road", response.address());
         assertEquals("+91 9876543210", response.phone());
+        assertEquals(photoUrl, response.photoUrl());
+        assertEquals(photoUrl, user.getPhotoUrl());
         assertEquals("owner@example.com", user.getEmail());
         assertEquals("existing-hash", user.getPassword());
         assertEquals(Set.of("USER"), user.getRoles());

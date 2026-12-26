@@ -1,4 +1,5 @@
 const ProfileCard = ({ name, address, phone, imageUrl, onProfileClick, onAppearanceClick, onSignOutClick }) => {
+  console.log("ProfileCard props:", { name, address, phone, imageUrl, onProfileClick, onAppearanceClick, onSignOutClick });
   return (
     <div className="max-h-[calc(100vh-100px)] w-full min-w-[296px] overflow-y-auto bg-overlay-3 dark:bg-dark-overlay-3 rounded-[13px] shadow-level4 p-4">
       {/* USER PROFILE HEADER */}

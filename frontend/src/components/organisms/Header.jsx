@@ -4,12 +4,13 @@ import { ORGANICFERT, PAGES } from "../../utils";
 import { Button } from "../atoms/Button";
 import FertilizerLogo from "../../assets/images/PlantFertilizerAI.svg";
 import Icon from "../atoms/Icon";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ProfileCard from "../molecules/ProfileCard/ProfileCard";
 import GenericModal from "../molecules/GenericModal";
 import Profile from "./Profile/Profile";
 import { Popover } from "@mui/material";
 import { useUserStore } from '../../store/useUserStore';
+import { getProfile } from "../../services/api/authService";
 // import { Popover } from "@mui/material";
 
 const Header = ({  onNavigate, cartCount, currentPage }) => {
@@ -18,6 +19,25 @@ const Header = ({  onNavigate, cartCount, currentPage }) => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, login, logout } = useUserStore((state) => state);
+
+  useEffect(() => {
+    let active = true;
+    if (!localStorage.getItem("token")) return () => { active = false; };
+
+    getProfile()
+      .then(({ data: profile }) => {
+        if (!active) return;
+        const storedUser = JSON.parse(localStorage.getItem("user") || "null") || {};
+        const updatedUser = { ...storedUser, ...profile };
+        login(updatedUser);
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+      })
+      .catch((profileError) => {
+        if (active) console.error("Could not load the profile from the API.", profileError);
+      });
+
+    return () => { active = false; };
+  }, [login]);
 
   const handleOpenUserProfileCard = (event) => {
     setAnchorEl(event.currentTarget);
@@ -128,6 +148,7 @@ const handleSignOut = () => {
               <div title={user?.name} className="flex items-center gap-2">
                 <img
                   src={
+                    user?.photoUrl ||
                     user?.imageUrl ||
                     "https://randomuser.me/api/portraits/lego/2.jpg"
                   }
@@ -160,7 +181,7 @@ const handleSignOut = () => {
                 name={user?.name || "John Doe"}
                 address={user?.address}
                 phone={user?.phone}
-                imageUrl={user?.imageUrl || "https://randomuser.me/api/portraits/lego/2.jpg"}
+                imageUrl={user?.photoUrl || user?.imageUrl || "https://randomuser.me/api/portraits/lego/2.jpg"}
                 onProfileClick={handleOpenProfile}
                 onAppearanceClick={() => console.log("update appearance")}
                 onSignOutClick={handleSignOut}
