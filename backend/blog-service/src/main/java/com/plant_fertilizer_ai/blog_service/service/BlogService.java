@@ -23,4 +23,12 @@ public interface BlogService {
     Blog updateBlog(Long id, Blog blog);
 
     void deleteBlog(Long id, Long requesterId, boolean admin);
+   // Fetch Blog By User
+    List<Blog> getBlogsByUser(Long userId);
+
+    // Fetch Blog By Id
+    Blog getBlogById(Long id);
+
+
+
 }
