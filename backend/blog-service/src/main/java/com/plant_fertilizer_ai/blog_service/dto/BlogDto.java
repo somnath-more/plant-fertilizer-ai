@@ -22,8 +22,10 @@ public class BlogDto {
     @NotBlank(message = "Category is required")
     private String category;
 
-    @NotBlank(message = "Author is required")
-    private String author;
+
+    @NotNull(message = "Publisher user ID is required")
+    @Positive(message = "Publisher user ID must be positive")
+    private Long publishedBy;
 
     @Pattern(
             regexp = "^(http|https)://.*$",

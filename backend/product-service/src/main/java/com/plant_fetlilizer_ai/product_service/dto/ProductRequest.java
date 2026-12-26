@@ -27,6 +27,10 @@ public class ProductRequest {
     @NotBlank(message = "Category is required")
     private String category;
 
+    @NotNull(message = "Creator user ID is required")
+    @Positive(message = "Creator user ID must be positive")
+    private Long createdBy;
+
     private String imageUrl;
     private String npkRatio;
     private String weight;

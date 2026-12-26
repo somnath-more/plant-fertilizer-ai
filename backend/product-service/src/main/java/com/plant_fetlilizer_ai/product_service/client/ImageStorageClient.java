@@ -21,7 +21,7 @@ public class ImageStorageClient {
     private final RestClient restClient;
 
     public ImageStorageClient(RestClient.Builder builder,
-                              @Value("${image-storage-service.url:http://localhost:8087}") String serviceUrl) {
+                              @Value("${image-storage-service.url:http://localhost:8090}") String serviceUrl) {
         this.restClient = builder.baseUrl(serviceUrl).build();
     }
 

@@ -5,6 +5,7 @@ import AuthCard from "../Auth/AuthCard";
 import SocialAuthOptions from "../Auth/SocialAuthOptions";
 import { authStyles, baseStyles, sizes, variants } from "../../../theme/themeStyles";
 import { fontFamily } from "../../../theme/customStyles";
+import { WELCOME_MESSAGE } from "../../../utils/constants";
 
 const SignIn = ({
   values,
@@ -18,7 +19,7 @@ const SignIn = ({
 }) => {
   return (
     <AuthCard
-      title="Welcome Back"
+      title={WELCOME_MESSAGE}
       subtitle="Sign in to your OrganicFert account"
       footer={
         <div className="mt-6 text-center text-sm">

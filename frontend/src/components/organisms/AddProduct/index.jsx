@@ -13,6 +13,7 @@ import { Button } from "../../atoms/Button";
 import GenericModal from "../../molecules/GenericModal";
 import useAlert from "../../../hooks/useAlert";
 import { ADD_PRODUCT } from "../../../services/api/productService";
+import { useUserStore } from "../../../store/useUserStore";
 import { baseStyles, sizes, variants } from "../../../theme/themeStyles";
 import "./index.css";
 
@@ -39,6 +40,7 @@ const categories = [
 
 const AddProduct = ({ open, onClose, onProductAdded, modalSx }) => {
   const notify = useAlert();
+  const user = useUserStore((state) => state.user);
   const [product, setProduct] = useState(initialProduct);
   const [imageFiles, setImageFiles] = useState([]);
   const [previewUrls, setPreviewUrls] = useState([]);
@@ -89,6 +91,20 @@ const AddProduct = ({ open, onClose, onProductAdded, modalSx }) => {
     event.preventDefault();
     notify.warning("Adding product", "Please wait while we add your product...");
 
+    let creator = user;
+    if (!creator?.userId) {
+      try {
+        creator = JSON.parse(localStorage.getItem("user") || "null");
+      } catch {
+        creator = null;
+      }
+    }
+    const creatorId = Number(creator?.userId);
+    if (!Number.isSafeInteger(creatorId) || creatorId <= 0) {
+      setFormError("Please sign in before adding a product.");
+      return;
+    }
+
     if (!product.name.trim() || !product.description.trim()) {
       setFormError("Product name and description are required.");
       return;
@@ -101,6 +117,7 @@ const AddProduct = ({ open, onClose, onProductAdded, modalSx }) => {
 
     const payload = {
       ...product,
+      createdBy: creatorId,
       price: Number(product.price),
       stock: Number(product.stock),
         imageMeta: product.imageMeta || [],

@@ -7,6 +7,7 @@ import HomePage from "../src/pages/HomePage";
 import ShopPage from "../src/pages/ShopPage";
 import CartPage from "../src/pages/CartPage";
 import BlogPage from "../src/pages/BlogPage";
+import BlogDetailsPage from "../src/pages/BlogDetailsPage";
 import ChatbotPage from "../src/pages/ChatbotPage";
 import AIDiagnosisPage from "../src/pages/AIDiagnosisPage";
 import LoginPage from "../src/pages/LoginPage";
@@ -33,6 +34,7 @@ export default function AppRoutes() {
         <Route path="/products/:productId" element={<ProductDetailsPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/blog" element={<BlogPage />} />
+        <Route path="/blog/:blogId" element={<BlogDetailsPage />} />
         <Route path="/chatbot" element={<ChatbotPage />} />
         <Route path="/ai-diagnosis" element={<AIDiagnosisPage />} />
       </Route>

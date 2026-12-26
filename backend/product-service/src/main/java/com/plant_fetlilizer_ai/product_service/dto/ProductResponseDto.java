@@ -14,6 +14,8 @@ public class ProductResponseDto {
     private BigDecimal price;
     private Integer stock;
     private String category;
+    private Long createdBy;
+    private String createdByName;
     private String imageUrl;
     private String npkRatio;
     private String weight;
@@ -21,6 +23,7 @@ public class ProductResponseDto {
     private Boolean featured;
     private Integer rating;
     private Integer reviewCount;
+    private Boolean liked;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

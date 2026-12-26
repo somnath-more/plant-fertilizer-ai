@@ -11,8 +11,8 @@
 	<groupId>com.plant-fetlilizer-ai</groupId>
 	<artifactId>blog-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>product-service</name>
-	<description>Product Service for Plant Fertilizer AI Platform</description>
+	<name>blog-service</name>
+	<description>Blog Service for Plant Fertilizer AI Platform</description>
 	<url/>
 	<licenses>
 		<license/>

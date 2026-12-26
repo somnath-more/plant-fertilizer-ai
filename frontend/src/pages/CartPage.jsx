@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, MenuItem, TextField } from "@mui/material";
 import { CheckCircle, Shield, ShoppingCart } from "lucide-react";
 import { Button } from "../components/atoms/Button";
@@ -21,6 +21,7 @@ const CartPage = () => {
   const [shippingAddress, setShippingAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH_ON_DELIVERY");
   const [checkoutMessage, setCheckoutMessage] = useState("");
+  const checkoutInProgress = useRef(false);
 
   const handleUpdateQuantity = (item, quantityChange) => {
     if (quantityChange > 0) {
@@ -39,66 +40,73 @@ const CartPage = () => {
   const total = subtotal + shipping;
 
   const handleCheckout = async () => {
-    setCheckoutMessage("");
-    let storedUser = user;
-    if (!storedUser) {
-      try {
-        storedUser = JSON.parse(localStorage.getItem("user") || "null");
-      } catch {
-        storedUser = null;
-      }
-    }
-    if (!storedUser?.userId) {
-      setCheckoutMessage("Please sign in before placing your order.");
-      return;
-    }
-    if (!shippingAddress.trim()) {
-      setCheckoutMessage("Please enter a shipping address.");
-      return;
-    }
+    if (checkoutInProgress.current) return;
+    checkoutInProgress.current = true;
 
-    const response = await submitOrder({
-      userId: storedUser.userId,
-      shippingAddress,
-      billingAddress: shippingAddress,
-      paymentMethod,
-    });
-    if (response.status && paymentMethod === "ONLINE") {
-      if (!window.Razorpay) {
-        setCheckoutMessage("Razorpay checkout could not be loaded. Please refresh and try again.");
+    try {
+      setCheckoutMessage("");
+      let storedUser = user;
+      if (!storedUser) {
+        try {
+          storedUser = JSON.parse(localStorage.getItem("user") || "null");
+        } catch {
+          storedUser = null;
+        }
+      }
+      if (!storedUser?.userId) {
+        setCheckoutMessage("Please sign in before placing your order.");
         return;
       }
-      const order = response.data;
-      const checkout = new window.Razorpay({
-        key: order.razorpayKeyId,
-        amount: Math.round(Number(order.total) * 100),
-        currency: "INR",
-        name: "Plant Fertilizer AI",
-        description: `Order ${order.orderNumber}`,
-        order_id: order.razorpayOrderId,
-        handler: async (payment) => {
-          const verification = await verifyPayment(payment);
-          if (verification.status) {
-            clearCart();
-            setCheckoutMessage(`Payment successful. Order ${order.orderNumber} is confirmed.`);
-          } else {
-            setCheckoutMessage(verification.message);
-          }
-        },
-        modal: {
-          ondismiss: () => setCheckoutMessage("Payment was cancelled. Your cart has been kept."),
-        },
-        theme: { color: "#16a34a" },
+      if (!shippingAddress.trim()) {
+        setCheckoutMessage("Please enter a shipping address.");
+        return;
+      }
+
+      const response = await submitOrder({
+        userId: storedUser.userId,
+        shippingAddress,
+        billingAddress: shippingAddress,
+        paymentMethod,
       });
-      checkout.on("payment.failed", (failure) => {
-        setCheckoutMessage(failure.error?.description || "Payment failed. Please try again.");
-      });
-      checkout.open();
-    } else if (response.status) {
-      clearCart();
-      setCheckoutMessage(`Order ${response.data.orderNumber} placed successfully.`);
-    } else {
-      setCheckoutMessage(response.message);
+      if (response.status && paymentMethod === "ONLINE") {
+        if (!window.Razorpay) {
+          setCheckoutMessage("Razorpay checkout could not be loaded. Please refresh and try again.");
+          return;
+        }
+        const order = response.data;
+        const checkout = new window.Razorpay({
+          key: order.razorpayKeyId,
+          amount: Math.round(Number(order.total) * 100),
+          currency: "INR",
+          name: "Plant Fertilizer AI",
+          description: `Order ${order.orderNumber}`,
+          order_id: order.razorpayOrderId,
+          handler: async (payment) => {
+            const verification = await verifyPayment(payment);
+            if (verification.status) {
+              clearCart();
+              setCheckoutMessage(`Payment successful. Order ${order.orderNumber} is confirmed.`);
+            } else {
+              setCheckoutMessage(verification.message);
+            }
+          },
+          modal: {
+            ondismiss: () => setCheckoutMessage("Payment was cancelled. Your cart has been kept."),
+          },
+          theme: { color: "#16a34a" },
+        });
+        checkout.on("payment.failed", (failure) => {
+          setCheckoutMessage(failure.error?.description || "Payment failed. Please try again.");
+        });
+        checkout.open();
+      } else if (response.status) {
+        clearCart();
+        setCheckoutMessage(`Order ${response.data.orderNumber} placed successfully.`);
+      } else {
+        setCheckoutMessage(response.message);
+      }
+    } finally {
+      checkoutInProgress.current = false;
     }
   };
 

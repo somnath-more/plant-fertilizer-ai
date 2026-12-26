@@ -1,6 +1,7 @@
 package com.plant_fetlilizer_ai.product_service.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.plant_fetlilizer_ai.product_service.client.AuthClient;
 import com.plant_fetlilizer_ai.product_service.client.ImageStorageClient;
 import com.plant_fetlilizer_ai.product_service.config.ProductMapper;
 import com.plant_fetlilizer_ai.product_service.constants.Messages;
@@ -30,27 +31,30 @@ public class ProductServiceImpl implements ProductService {
     private final ProductMapper productMapper;
     private final ObjectMapper objectMapper;
     private final ImageStorageClient imageStorageClient;
+    private final AuthClient authClient;
 
     public ProductServiceImpl(ProductRepository productRepository, ProductMapper productMapper,
-                              ObjectMapper objectMapper, ImageStorageClient imageStorageClient) {
+                              ObjectMapper objectMapper, ImageStorageClient imageStorageClient,
+                              AuthClient authClient) {
         this.productRepository = productRepository;
         this.productMapper = productMapper;
         this.objectMapper = objectMapper;
         this.imageStorageClient = imageStorageClient;
+        this.authClient = authClient;
     }
 
     @Override
     public List<ProductResponseDto> getAllProducts() {
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt");
         List<Product> products = productRepository.findAll(sort);
-        return products.stream().map(productMapper::toDto).collect(Collectors.toList());
+        return includeCreatorNames(products);
     }
 
     @Override
     public ProductResponseDto getProductById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new CustomException(Messages.PRODUCT_NOT_FOUND, HttpStatus.NOT_FOUND));
-        return productMapper.toDto(product);
+        return includeCreatorName(product);
     }
 
     @Override
@@ -59,7 +63,7 @@ public class ProductServiceImpl implements ProductService {
         if (products.isEmpty()) {
             throw new CustomException("No products found for query: " + query, HttpStatus.NOT_FOUND);
         }
-        return products.stream().map(productMapper::toDto).collect(Collectors.toList());
+        return includeCreatorNames(products);
     }
 
     @Override
@@ -68,19 +72,24 @@ public class ProductServiceImpl implements ProductService {
         if (products.isEmpty()) {
             throw new CustomException("No products found for category: " + category, HttpStatus.NOT_FOUND);
         }
-        return products.stream().map(productMapper::toDto).collect(Collectors.toList());
+        return includeCreatorNames(products);
     }
 
     @Override
     @Transactional
     public ProductResponseDto addProduct(ProductRequest productRequest, MultipartFile[] files) {
         try {
+            if (productRequest.getCreatedBy() == null || productRequest.getCreatedBy() <= 0) {
+                throw new CustomException("Creator user ID must be positive", HttpStatus.BAD_REQUEST);
+            }
+
             Product product = new Product();
             product.setName(productRequest.getName());
             product.setDescription(productRequest.getDescription());
             product.setPrice(productRequest.getPrice());
             product.setStock(productRequest.getStock());
             product.setCategory(productRequest.getCategory());
+            product.setCreatedBy(productRequest.getCreatedBy());
             product.setNpkRatio(productRequest.getNpkRatio());
             product.setWeight(productRequest.getWeight());
             product.setOrganic(productRequest.getOrganic());
@@ -136,7 +145,7 @@ public class ProductServiceImpl implements ProductService {
             }
 
             log.info("Product saved successfully with ID: {}", savedProduct.getId());
-            return productMapper.toDto(savedProduct);
+            return includeCreatorName(savedProduct);
         } catch (CustomException ce) {
             log.info("Custom exception occurred: {}", ce.getMessage());
             throw ce;
@@ -153,7 +162,7 @@ public class ProductServiceImpl implements ProductService {
 
         product.setStock(stock);
         Product updatedProduct = productRepository.save(product);
-        return productMapper.toDto(updatedProduct);
+        return includeCreatorName(updatedProduct);
     }
 
     @Override
@@ -168,7 +177,46 @@ public class ProductServiceImpl implements ProductService {
             }
             throw new CustomException("Insufficient stock for product " + id, HttpStatus.CONFLICT);
         }
-        return productMapper.toDto(productRepository.findById(id).orElseThrow());
+        return includeCreatorName(productRepository.findById(id).orElseThrow());
     }
 
-                                                                                                                          }
+    @Override
+    @Transactional
+    public ProductResponseDto toggleLike(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new CustomException(Messages.PRODUCT_NOT_FOUND + " with id: " + id, HttpStatus.NOT_FOUND));
+        product.setLiked(!Boolean.TRUE.equals(product.getLiked()));
+        return includeCreatorName(productRepository.save(product));
+    }
+
+    @Override
+    @Transactional
+    public void deleteProduct(Long id, Long requesterId, boolean admin) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new CustomException(Messages.PRODUCT_NOT_FOUND, HttpStatus.NOT_FOUND));
+        if (!admin && !requesterId.equals(product.getCreatedBy())) {
+            throw new CustomException("You can only delete products you created", HttpStatus.FORBIDDEN);
+        }
+        productRepository.delete(product);
+    }
+
+    private List<ProductResponseDto> includeCreatorNames(List<Product> products) {
+        List<Long> creatorIds = products.stream()
+                .map(Product::getCreatedBy)
+                .filter(id -> id != null)
+                .distinct()
+                .toList();
+        Map<Long, String> creatorNames = authClient.getUserNames(creatorIds).stream()
+                .collect(Collectors.toMap(
+                        AuthClient.UserName::userId,
+                        AuthClient.UserName::name,
+                        (first, ignored) -> first));
+        products.forEach(product -> product.setCreatedByName(creatorNames.get(product.getCreatedBy())));
+        return products.stream().map(productMapper::toDto).collect(Collectors.toList());
+    }
+
+    private ProductResponseDto includeCreatorName(Product product) {
+        return includeCreatorNames(List.of(product)).get(0);
+    }
+
+}

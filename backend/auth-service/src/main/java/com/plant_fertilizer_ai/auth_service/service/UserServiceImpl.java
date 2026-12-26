@@ -2,6 +2,7 @@ package com.plant_fertilizer_ai.auth_service.service;
 
 import com.plant_fertilizer_ai.auth_service.dto.RegisterRequest;
 import com.plant_fertilizer_ai.auth_service.exception.CustomException;
+import com.plant_fertilizer_ai.auth_service.dto.UserNameResponse;
 import com.plant_fertilizer_ai.auth_service.model.User;
 import com.plant_fertilizer_ai.auth_service.repository.UserRepository;
 import com.plant_fertilizer_ai.auth_service.security.JwtUtil;
@@ -12,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -72,5 +74,19 @@ public class UserServiceImpl implements UserService {
     public User findById(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new CustomException(USER_NOT_FOUND, HttpStatus.NOT_FOUND));
+    }
+
+    @Override
+    public List<UserNameResponse> findAllNames() {
+        return userRepository.findAll().stream()
+                .map(user -> new UserNameResponse(user.getId(), user.getName()))
+                .toList();
+    }
+
+    @Override
+    public List<UserNameResponse> findNamesByIds(List<Long> ids) {
+        return userRepository.findAllById(ids).stream()
+                .map(user -> new UserNameResponse(user.getId(), user.getName()))
+                .toList();
     }
 }

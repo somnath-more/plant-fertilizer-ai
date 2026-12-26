@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart } from "lucide-react";
+import { Bell, ShoppingCart } from "lucide-react";
 import { ORGANICFERT, PAGES } from "../../utils";
 import { Button } from "../atoms/Button";
 import FertilizerLogo from "../../assets/images/PlantFertilizerAI.svg";
 import Icon from "../atoms/Icon";
 import { useState } from "react";
 import ProfileCard from "../molecules/ProfileCard/ProfileCard";
+import GenericModal from "../molecules/GenericModal";
 import Profile from "./Profile/Profile";
 import { Popover } from "@mui/material";
 import { useUserStore } from '../../store/useUserStore';
@@ -15,6 +16,7 @@ const Header = ({  onNavigate, cartCount, currentPage }) => {
   const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, login, logout } = useUserStore((state) => state);
 
   const handleOpenUserProfileCard = (event) => {
@@ -81,10 +83,12 @@ const handleSignOut = () => {
               >
                 {page === "home"
                   ? "Products"
-                  : page
-                      .split("-")
-                      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                      .join(" ")}
+                  : page === "ai-diagnosis"
+                    ? "AI Diagnosis"
+                    : page
+                        .split("-")
+                        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                        .join(" ")}
                 {currentPage === page && (
                   <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full"></span>
                 )}
@@ -94,6 +98,18 @@ const handleSignOut = () => {
 
           <div className="flex items-center gap-4">
             <button
+              type="button"
+              onClick={() => setNotificationsOpen(true)}
+              aria-label="Open notifications"
+              className="relative rounded-xl p-3 transition-all duration-300 hover:bg-gray-100"
+            >
+              <Bell
+                size={24}
+                className="text-gray-700 transition-colors hover:text-green-600"
+              />
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate("cart")}
               className="relative p-3 hover:bg-gray-100 rounded-xl transition-all duration-300 group"
             >
@@ -156,6 +172,22 @@ const handleSignOut = () => {
                 onSaved={handleProfileSaved}
               />
             )}
+            <GenericModal
+              open={notificationsOpen}
+              onClose={() => setNotificationsOpen(false)}
+              title="Notifications"
+              subtitle="Updates about your account and activity."
+            >
+              <div className="flex flex-col items-center py-8 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-green-700">
+                  <Bell size={26} />
+                </div>
+                <p className="font-semibold text-gray-800">No notifications yet</p>
+                <p className="mt-1 text-sm text-gray-500">
+                  New updates will appear here.
+                </p>
+              </div>
+            </GenericModal>
           </div>
         </div>
       </div>

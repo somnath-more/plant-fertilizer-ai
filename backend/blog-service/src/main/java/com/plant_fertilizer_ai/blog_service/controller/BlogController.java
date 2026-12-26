@@ -1,13 +1,15 @@
 package com.plant_fertilizer_ai.blog_service.controller;
 
+import com.plant_fertilizer_ai.blog_service.client.AuthClient;
 import com.plant_fertilizer_ai.blog_service.constants.Messages;
 import com.plant_fertilizer_ai.blog_service.dto.BlogDto;
 import com.plant_fertilizer_ai.blog_service.exception.ApiResponse;
 import com.plant_fertilizer_ai.blog_service.model.Blog;
 import com.plant_fertilizer_ai.blog_service.service.BlogService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +24,7 @@ import java.util.List;
 public class BlogController {
 
     private final BlogService blogService;
+    private final AuthClient authClient;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<Blog>>> getAllBlogs(
@@ -58,8 +61,10 @@ public class BlogController {
     }
 
     @PostMapping("/{id}/like")
-    public ResponseEntity<ApiResponse<Blog>> likeBlog(@PathVariable Long id) {
-        Blog blog = blogService.incrementLikes(id);
+    public ResponseEntity<ApiResponse<Blog>> likeBlog(
+            @PathVariable Long id,
+            @RequestParam Long userId) {
+        Blog blog = blogService.incrementLikes(id, userId);
         return ResponseEntity.ok(ApiResponse.success("Blog liked successfully", blog, 200, id));
     }
 
@@ -82,8 +87,13 @@ public class BlogController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteBlog(@PathVariable Long id) {
-        blogService.deleteBlog(id);
+    public ResponseEntity<ApiResponse<Void>> deleteBlog(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        AuthClient.AuthenticatedUser currentUser = authClient.getAuthenticatedUser(authorization);
+        boolean admin = currentUser.roles().stream()
+                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role) || "ROLE_ADMIN".equalsIgnoreCase(role));
+        blogService.deleteBlog(id, currentUser.userId(), admin);
         return ResponseEntity.ok(ApiResponse.success(Messages.BLOG_DELETED_SUCCESSFULLY, null, 200, id));
     }
 }

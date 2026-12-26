@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   BookmarkPlus,
   BookOpen,
@@ -6,7 +7,7 @@ import {
   Heart,
   PenLine,
   Search,
-  Sparkles,
+  UserRound,
 } from "lucide-react";
 import { Alert, CircularProgress } from "@mui/material";
 import { Button } from "../components/atoms/Button";
@@ -17,7 +18,10 @@ import {
   getStaffPicks,
   likeBlog,
 } from "../services/api/blogService";
+import { getAllUsers } from "../services/api/authService";
+import GenericModal from "../components/molecules/GenericModal";
 import { baseStyles, sizes, variants } from "../theme/themeStyles";
+import { useUserStore } from "../store/useUserStore";
 
 const recommendedTopics = [
   "Soil Health",
@@ -37,7 +41,19 @@ const formatPublishedDate = (date) => {
   }).format(new Date(date));
 };
 
-const BlogArticleRow = ({ article, onLike }) => (
+const getStoredUserId = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "null")?.userId ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const BlogArticleRow = ({ article, onLike, onOpen, currentUserId }) => {
+  const isLiked = currentUserId != null
+    && article.likedBy?.some((userId) => String(userId) === String(currentUserId));
+
+  return (
   <article className="grid grid-cols-[1fr_160px] gap-7 border-b border-gray-200 py-9 first:pt-0 max-sm:grid-cols-1">
     <div className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-gray-600 font-inter">
@@ -46,11 +62,14 @@ const BlogArticleRow = ({ article, onLike }) => (
         </span>
         <span>In OrganicFert</span>
         <span>by {article.author || "Garden Team"}</span>
+          {article.publishedByName && <span>Published by {article.publishedByName}</span>}
         <span>{formatPublishedDate(article.publishedAt || article.createdAt)}</span>
       </div>
 
       <h3 className="mb-2 font-poppins text-2xl font-extrabold leading-tight text-gray-950 transition-colors hover:text-green-700">
-        {article.title}
+        <button type="button" onClick={() => onOpen(article.id)} className="text-left">
+          {article.title}
+        </button>
       </h3>
       <p className="mb-5 line-clamp-2 font-inter text-base leading-relaxed text-gray-600">
         {article.excerpt}
@@ -64,11 +83,13 @@ const BlogArticleRow = ({ article, onLike }) => (
         </span>
         <button
           type="button"
-          onClick={() => onLike(article.id)}
-          className="inline-flex items-center gap-1 transition hover:text-rose-600"
+          onClick={() => onLike(article.id, currentUserId)}
+          disabled={!currentUserId}
+          aria-pressed={Boolean(isLiked)}
+          className={`inline-flex items-center gap-1 transition hover:text-rose-600 disabled:cursor-not-allowed ${isLiked ? "text-rose-600" : ""}`}
           aria-label={`Like ${article.title}`}
         >
-          <Heart size={15} /> {article.likes || 0}
+          <Heart size={15} fill={isLiked ? "currentColor" : "none"} /> {article.likes || 0}
         </button>
         <button className="ml-auto rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-green-700">
           <BookmarkPlus size={19} />
@@ -77,19 +98,92 @@ const BlogArticleRow = ({ article, onLike }) => (
     </div>
 
     <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded bg-gradient-to-br from-green-100 via-lime-50 to-cyan-100 max-sm:w-full">
-      {article.imageUrl ? (
-        <img src={article.imageUrl} alt="" className="h-full w-full object-cover" />
-      ) : (
-        <BookOpen size={52} className="text-green-700" />
-      )}
+      <button
+        type="button"
+        onClick={() => onOpen(article.id)}
+        aria-label={`Read ${article.title}`}
+        className="flex h-full w-full items-center justify-center"
+      >
+        {article.imageUrl ? (
+          <img src={article.imageUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <BookOpen size={52} className="text-green-700" />
+        )}
+      </button>
     </div>
   </article>
-);
+  );
+};
 
-const BlogSidebar = ({ selectedCategory, onCategoryChange, rankingsRefresh }) => {
+const BlogSidebar = ({ selectedCategory, onCategoryChange, rankingsRefresh, currentUserId, onOpenBlog }) => {
   const [ranking, setRanking] = useState("views");
   const [staffPicks, setStaffPicks] = useState([]);
   const [picksLoading, setPicksLoading] = useState(true);
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [usersError, setUsersError] = useState("");
+  const [viewAllOpen, setViewAllOpen] = useState(false);
+  const [followedUserIds, setFollowedUserIds] = useState(() => new Set());
+
+  useEffect(() => {
+    let active = true;
+    const loadUsers = async () => {
+      setUsersLoading(true);
+      setUsersError("");
+      const response = await getAllUsers();
+      if (!active) return;
+      if (response.status && Array.isArray(response.data)) {
+        setUsers(response.data);
+      } else {
+        setUsersError(response.message || "Failed to fetch users.");
+      }
+      setUsersLoading(false);
+    };
+
+    loadUsers();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const suggestedUsers = users.filter(
+    (user) => String(user.userId) !== String(currentUserId)
+  );
+  const toggleFollow = (userId) => {
+    setFollowedUserIds((current) => {
+      const next = new Set(current);
+      if (next.has(userId)) {
+        next.delete(userId);
+      } else {
+        next.add(userId);
+      }
+      return next;
+    });
+  };
+
+  const renderUser = (user) => {
+    const isFollowing = followedUserIds.has(user.userId);
+    return (
+      <div key={user.userId} className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+          <UserRound size={18} />
+        </div>
+        <p className="min-w-0 flex-1 truncate font-poppins text-sm font-bold text-gray-950">
+          {user.name}
+        </p>
+        <Button
+          variant={isFollowing ? "contained" : "outlined"}
+          size="small"
+          onClick={() => toggleFollow(user.userId)}
+          className={isFollowing
+            ? "!rounded-full !px-4 !py-1"
+            : "!rounded-full !border-gray-900 !px-4 !py-1 !text-gray-950"}
+        >
+          {isFollowing ? "Following" : "Follow"}
+        </Button>
+      </div>
+    );
+  };
 
   useEffect(() => {
     let active = true;
@@ -137,9 +231,16 @@ const BlogSidebar = ({ selectedCategory, onCategoryChange, rankingsRefresh }) =>
         {!picksLoading && staffPicks.map((pick) => (
           <article key={pick.id}>
             <p className="mb-2 text-sm text-gray-600">{pick.author || "Garden Team"}</p>
-            <h4 className="font-poppins text-base font-extrabold leading-snug text-gray-950">
+            {pick.publishedByName && (
+              <p className="mb-2 text-sm text-gray-600">Published by {pick.publishedByName}</p>
+            )}
+            <button
+              type="button"
+              onClick={() => onOpenBlog(pick.id)}
+              className="text-left font-poppins text-base font-extrabold leading-snug text-gray-950 hover:text-green-700"
+            >
               {pick.title}
-            </h4>
+            </button>
             <p className="mt-2 flex items-center gap-3 text-sm text-gray-500">
               <span className="inline-flex items-center gap-1"><Eye size={14} /> {pick.views || 0}</span>
               <span className="inline-flex items-center gap-1"><Heart size={14} /> {pick.likes || 0}</span>
@@ -175,32 +276,45 @@ const BlogSidebar = ({ selectedCategory, onCategoryChange, rankingsRefresh }) =>
       <h3 className="mb-5 font-poppins text-base font-extrabold text-gray-950">
         Who to follow
       </h3>
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-700 text-white">
-          <Sparkles size={18} />
+      {usersLoading && <p className="text-sm text-gray-500">Loading users...</p>}
+      {!usersLoading && usersError && <Alert severity="error">{usersError}</Alert>}
+      {!usersLoading && !usersError && suggestedUsers.length === 0 && (
+        <p className="text-sm text-gray-500">No users to follow yet.</p>
+      )}
+      {!usersLoading && !usersError && (
+        <div className="space-y-4">
+          {suggestedUsers.slice(0, 2).map(renderUser)}
+          {suggestedUsers.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setViewAllOpen(true)}
+              className="text-sm font-semibold text-green-700 hover:text-green-800"
+            >
+              View more
+            </button>
+          )}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-poppins text-sm font-extrabold text-gray-950">
-            The Soil Lab
-          </p>
-          <p className="mt-1 line-clamp-2 text-sm text-gray-500">
-            Practical notes for healthier beds and better harvests.
-          </p>
+      )}
+      <GenericModal
+        open={viewAllOpen}
+        onClose={() => setViewAllOpen(false)}
+        title="People to follow"
+        subtitle="Discover other members in the community."
+        contentSx={{ maxHeight: "60vh" }}
+      >
+        <div className="space-y-4">
+          {suggestedUsers.map(renderUser)}
         </div>
-        <Button
-          variant="outlined"
-          size="small"
-          className="!rounded-full !border-gray-900 !px-4 !py-1 !text-gray-950"
-        >
-          Follow
-        </Button>
-      </div>
+      </GenericModal>
     </section>
   </aside>
   );
 };
 
 const BlogPage = () => {
+  const navigate = useNavigate();
+  const user = useUserStore((state) => state.user);
+  const currentUserId = user?.userId ?? getStoredUserId();
   const [articles, setArticles] = useState([]);
   const [isWriting, setIsWriting] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -248,8 +362,13 @@ const BlogPage = () => {
     setRefreshKey((value) => value + 1);
   };
 
-  const handleLike = async (blogId) => {
-    const response = await likeBlog(blogId);
+  const handleLike = async (blogId, userId) => {
+    if (!userId) {
+      setFeedError("Please sign in to like a blog.");
+      return;
+    }
+
+    const response = await likeBlog(blogId, userId);
     if (!response.status) {
       setFeedError(response.message);
       return;
@@ -334,7 +453,13 @@ const BlogPage = () => {
               </p>
             )}
             {!loading && !feedError && articles.map((article) => (
-              <BlogArticleRow key={article.id} article={article} onLike={handleLike} />
+              <BlogArticleRow
+                key={article.id}
+                article={article}
+                onLike={handleLike}
+                onOpen={(blogId) => navigate(`/blog/${blogId}`)}
+                currentUserId={currentUserId}
+              />
             ))}
           </div>
         </main>
@@ -343,6 +468,8 @@ const BlogPage = () => {
           selectedCategory={selectedCategory}
           onCategoryChange={setSelectedCategory}
           rankingsRefresh={refreshKey}
+          currentUserId={currentUserId}
+          onOpenBlog={(blogId) => navigate(`/blog/${blogId}`)}
         />
       </div>
     </div>
