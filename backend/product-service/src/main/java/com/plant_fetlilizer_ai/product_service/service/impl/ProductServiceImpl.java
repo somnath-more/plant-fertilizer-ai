@@ -13,6 +13,10 @@ import com.plant_fetlilizer_ai.product_service.repository.ProductRepository;
 import com.plant_fetlilizer_ai.product_service.service.ProductService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.Cache;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,22 +36,50 @@ public class ProductServiceImpl implements ProductService {
     private final ObjectMapper objectMapper;
     private final ImageStorageClient imageStorageClient;
     private final AuthClient authClient;
+    private final CacheManager cacheManager;
 
     public ProductServiceImpl(ProductRepository productRepository, ProductMapper productMapper,
                               ObjectMapper objectMapper, ImageStorageClient imageStorageClient,
-                              AuthClient authClient) {
+                              AuthClient authClient, CacheManager cacheManager) {
         this.productRepository = productRepository;
         this.productMapper = productMapper;
         this.objectMapper = objectMapper;
         this.imageStorageClient = imageStorageClient;
         this.authClient = authClient;
+        this.cacheManager = cacheManager;
     }
 
     @Override
     public List<ProductResponseDto> getAllProducts() {
+        Cache cache = cacheManager.getCache("products-all");
+        if (cache != null) {
+            try {
+                Cache.ValueWrapper cachedValue = cache.get("products:all:v1");
+                if (cachedValue != null && cachedValue.get() instanceof List<?> cachedList) {
+                    @SuppressWarnings("unchecked")
+                    List<ProductResponseDto> cachedProducts = (List<ProductResponseDto>) cachedList;
+                    log.info("Product list cache hit; returning {} cached products", cachedProducts.size());
+                    return cachedProducts;
+                }
+                log.info("Product list cache miss; loading products from the database");
+            } catch (RuntimeException exception) {
+                log.warn("Product list cache read failed; loading products from the database", exception);
+            }
+        } else {
+            log.warn("Product list cache 'products-all' is not configured; loading products from the database");
+        }
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt");
         List<Product> products = productRepository.findAll(sort);
-        return includeCreatorNames(products);
+        List<ProductResponseDto> response = includeCreatorNames(products);
+        if (cache != null) {
+            try {
+                cache.put("products:all:v1", response);
+                log.info("Loaded {} products and stored them in the cache", response.size());
+            } catch (RuntimeException exception) {
+                log.warn("Product list cache write failed; returning database result without caching", exception);
+            }
+        }
+        return response;
     }
 
     @Override
@@ -145,7 +177,9 @@ public class ProductServiceImpl implements ProductService {
             }
 
             log.info("Product saved successfully with ID: {}", savedProduct.getId());
-            return includeCreatorName(savedProduct);
+            ProductResponseDto response = includeCreatorName(savedProduct);
+            evictAllProductsCacheAfterCommit();
+            return response;
         } catch (CustomException ce) {
             log.info("Custom exception occurred: {}", ce.getMessage());
             throw ce;
@@ -162,6 +196,7 @@ public class ProductServiceImpl implements ProductService {
 
         product.setStock(stock);
         Product updatedProduct = productRepository.save(product);
+        evictAllProductsCacheAfterCommit();
         return includeCreatorName(updatedProduct);
     }
 
@@ -177,7 +212,9 @@ public class ProductServiceImpl implements ProductService {
             }
             throw new CustomException("Insufficient stock for product " + id, HttpStatus.CONFLICT);
         }
-        return includeCreatorName(productRepository.findById(id).orElseThrow());
+        ProductResponseDto response = includeCreatorName(productRepository.findById(id).orElseThrow());
+        evictAllProductsCacheAfterCommit();
+        return response;
     }
 
     @Override
@@ -186,7 +223,9 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new CustomException(Messages.PRODUCT_NOT_FOUND + " with id: " + id, HttpStatus.NOT_FOUND));
         product.setLiked(!Boolean.TRUE.equals(product.getLiked()));
-        return includeCreatorName(productRepository.save(product));
+        ProductResponseDto response = includeCreatorName(productRepository.save(product));
+        evictAllProductsCacheAfterCommit();
+        return response;
     }
 
     @Override
@@ -198,6 +237,35 @@ public class ProductServiceImpl implements ProductService {
             throw new CustomException("You can only delete products you created", HttpStatus.FORBIDDEN);
         }
         productRepository.delete(product);
+        evictAllProductsCacheAfterCommit();
+    }
+
+    private void evictAllProductsCacheAfterCommit() {
+        Runnable evict = () -> {
+            org.springframework.cache.Cache cache = cacheManager.getCache("products-all");
+            if (cache != null) {
+                try {
+                    cache.evict("products:all:v1");
+                    log.info("Evicted product list cache after product data changed");
+                } catch (RuntimeException exception) {
+                    log.warn("Product list cache eviction failed; stale data may remain until the 2-minute TTL expires",
+                            exception);
+                }
+            } else {
+                log.warn("Product list cache 'products-all' is not configured; nothing to evict");
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            log.debug("Product list cache eviction scheduled after transaction commit");
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    evict.run();
+                }
+            });
+        } else {
+            evict.run();
+        }
     }
 
     private List<ProductResponseDto> includeCreatorNames(List<Product> products) {
